@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Dashboard — Jan–Feb 2024–2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D2D6E;--navy-mid:#1F4E79;--navy-light:#2E6DA4;
+  --accent:#2563EB;--accent-light:#DBEAFE;
+  --green:#166534;--green-bg:#DCFCE7;
+  --red:#991B1B;--red-bg:#FEE2E2;
+  --amber:#92400E;--amber-bg:#FEF3C7;
+  --text:#111827;--text-muted:#6B7280;--text-light:#9CA3AF;
+  --border:#E5E7EB;--bg:#F8FAFC;--card:#FFFFFF;
+  --west:#F59E0B;--central:#3B82F6;--east:#10B981;
+  --font:'IBM Plex Sans',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* SIDEBAR */
+.sidebar{position:fixed;top:0;left:0;width:220px;height:100vh;background:var(--navy);display:flex;flex-direction:column;z-index:100;overflow:hidden}
+.logo{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+.logo-title{font-size:13px;font-weight:600;color:#fff;letter-spacing:.05em;text-transform:uppercase}
+.logo-sub{font-size:11px;color:rgba(255,255,255,.45);margin-top:3px}
+.nav{padding:16px 0;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;color:rgba(255,255,255,.6);font-size:13px;font-weight:500;transition:all .15s;border-left:3px solid transparent}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-item.active{color:#fff;background:rgba(255,255,255,.12);border-left-color:#60A5FA}
+.nav-icon{width:16px;height:16px;opacity:.7;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:rgba(255,255,255,.3)}
+
+/* MAIN */
+.main{margin-left:220px;min-height:100vh}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:15px;font-weight:600;color:var(--navy)}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.period-badge{background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:600;padding:5px 12px;border-radius:6px;letter-spacing:.03em}
+.last-updated{font-size:11px;color:var(--text-light)}
+
+.content{padding:28px 32px}
+.section{display:none}
+.section.active{display:block}
+.section-title{font-size:13px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:20px}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)}
+.kpi-card.green::before{background:#10B981}
+.kpi-card.amber::before{background:#F59E0B}
+.kpi-card.red::before{background:#EF4444}
+.kpi-label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.kpi-value{font-size:24px;font-weight:600;color:var(--navy);font-family:'IBM Plex Mono',monospace;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-light);margin-top:6px}
+.kpi-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;margin-top:8px}
+.kpi-badge.up{background:var(--green-bg);color:var(--green)}
+.kpi-badge.down{background:var(--red-bg);color:var(--red)}
+.kpi-badge.flat{background:#F3F4F6;color:var(--text-muted)}
+.arrow-up::before{content:'▲ '}
+.arrow-down::before{content:'▼ '}
+
+/* CHART ROW */
+.chart-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:28px}
+.chart-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:28px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.chart-title{font-size:13px;font-weight:600;color:var(--text)}
+.chart-subtitle{font-size:11px;color:var(--text-muted);margin-top:2px}
+.chart-wrap{position:relative;width:100%}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted)}
+.legend-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{text-align:left;padding:9px 12px;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;background:#F9FAFB;border-bottom:1px solid var(--border)}
+.data-table th.right,.data-table td.right{text-align:right}
+.data-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:#F9FAFB}
+.pct-up{color:var(--green);font-weight:600;font-size:12px}
+.pct-down{color:var(--red);font-weight:600;font-size:12px}
+.pct-flat{color:var(--text-light);font-size:12px}
+.badge-region{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px;letter-spacing:.03em}
+.badge-WEST{background:#FEF3C7;color:#92400E}
+.badge-CENTRAL{background:#DBEAFE;color:#1E40AF}
+.badge-EAST{background:#DCFCE7;color:#14532D}
+
+/* TABS */
+.tab-bar{display:flex;gap:0;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:3px;margin-bottom:20px;width:fit-content}
+.tab-btn{padding:7px 16px;font-size:12px;font-weight:600;border:none;background:transparent;cursor:pointer;border-radius:6px;color:var(--text-muted);transition:all .15s}
+.tab-btn.active{background:var(--navy);color:#fff}
+
+/* RANK BAR */
+.rank-bar-wrap{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rank-label{font-size:12px;color:var(--text);width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.rank-bar-bg{flex:1;height:8px;background:#F3F4F6;border-radius:4px;overflow:hidden}
+.rank-bar-fill{height:100%;border-radius:4px;transition:width .4s}
+.rank-value{font-size:11px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;width:80px;text-align:right;flex-shrink:0}
+
+/* PRODUCT TABLE */
+.prod-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px}
+.coverage-bar{display:flex;gap:3px;align-items:center}
+.cov-seg{height:6px;border-radius:2px}
+
+/* REGION CARDS */
+.region-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+.region-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px}
+.region-name{font-size:13px;font-weight:600;margin-bottom:12px}
+.region-kpi{display:flex;justify-content:space-between;margin-bottom:8px}
+
+/* RESPONSIVE */
+@media(max-width:900px){.kpi-grid{grid-template-columns:1fr 1fr}.chart-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-title">Sales Dashboard</div>
+    <div class="logo-sub">Jan – Feb &nbsp;|&nbsp; 2024–2026</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" onclick="showSection('nasional',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="7" width="3" height="8" rx="1" fill="currentColor"/><rect x="6" y="4" width="3" height="11" rx="1" fill="currentColor"/><rect x="11" y="1" width="3" height="14" rx="1" fill="currentColor"/></svg>
+      Nasional
+    </div>
+    <div class="nav-item" onclick="showSection('region',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 2v12M2 8h12M3.5 4.5C5 6 6 7 8 8c2 1 3 2 4.5 3.5M12.5 4.5C11 6 10 7 8 8c-2 1-3 2-4.5 3.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
+      Per Region
+    </div>
+    <div class="nav-item" onclick="showSection('produk',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1.5" fill="currentColor" opacity=".7"/><rect x="9" y="1" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor" opacity=".7"/></svg>
+      Per Produk
+    </div>
+    <div class="nav-item" onclick="showSection('hospital',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M3 14V6l5-4 5 4v8H3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 14v-4h4v4" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 7v2M7 8h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Rumah Sakit
+    </div>
+    <div class="nav-item" onclick="showSection('coverage',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 12l4-4 3 3 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="11" r="1.5" fill="currentColor"/><circle cx="14" cy="5" r="1.5" fill="currentColor"/></svg>
+      Hospital Coverage
+    </div>
+    <div class="nav-item" onclick="showSection('peta',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M5.5 2L1 4v10l4.5-2 5 2 4.5-2V2l-4.5 2-5-2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 2v10M10.5 4v10" stroke="currentColor" stroke-width="1.3"/></svg>
+      Peta Indonesia
+    </div>
+  </div>
+  <div class="sidebar-footer">Data: Jan–Feb 2024, 2025, 2026</div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Laporan Penjualan Nasional &mdash; Aksesori Kardiovaskular</div>
+    <div class="topbar-right">
+      <span class="period-badge">YTD Jan–Feb</span>
+      <span class="last-updated">2024 &bull; 2025 &bull; 2026</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════════════════════════════════════
+         SECTION 1: NASIONAL
+    ══════════════════════════════════════════ -->
+    <div class="section active" id="sec-nasional">
+      <div class="section-title">Overview Nasional</div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Revenue 2026</div>
+          <div class="kpi-value" id="kpi-rev26"></div>
+          <div class="kpi-sub">YTD Jan–Feb 2026</div>
+          <div class="kpi-badge up arrow-up" id="kpi-rev-gr2526"></div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Total QTY 2026</div>
+          <div class="kpi-value" id="kpi-qty26"></div>
+          <div class="kpi-sub">Unit terjual Jan–Feb 2026</div>
+          <div class="kpi-badge up arrow-up" id="kpi-qty-gr2526"></div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Growth Revenue YoY</div>
+          <div class="kpi-value" id="kpi-rev-yoy"></div>
+          <div class="kpi-sub">2025 → 2026</div>
+          <div class="kpi-badge flat" id="kpi-rev2425"></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total RS Aktif 2026</div>
+          <div class="kpi-value">234</div>
+          <div class="kpi-sub">Rumah Sakit pembeli</div>
+          <div class="kpi-badge up arrow-up">+42 RS vs 2024</div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Revenue Nasional — Jan vs Feb</div>
+              <div class="chart-subtitle">Perbandingan 3 tahun, dalam miliar Rp</div>
+            </div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#1A6B3A"></div>2024</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#1F4E79"></div>2025</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#B45309"></div>2026</div>
+          </div>
+          <div class="chart-wrap" style="height:260px"><canvas id="chartRevNat"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">QTY Nasional</div>
+              <div class="chart-subtitle">Unit terjual per bulan</div>
+            </div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#1A6B3A"></div>2024</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#1F4E79"></div>2025</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#B45309"></div>2026</div>
+          </div>
+          <div class="chart-wrap" style="height:260px"><canvas id="chartQtyNat"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Revenue per Produk — YTD Jan–Feb 2026</div>
+              <div class="chart-subtitle">Kontribusi masing-masing produk</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chartProdRev26"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Growth Revenue per Produk</div>
+              <div class="chart-subtitle">% perubahan 2025 → 2026</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chartProdGr"></canvas></div>
+        </div>
+      </div>
+
+      <!-- National Summary Table -->
+      <div class="chart-card" style="margin-bottom:0">
+        <div class="chart-header">
+          <div class="chart-title">Ringkasan Nasional — YTD Jan–Feb</div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Periode</th>
+              <th class="right">Jan Revenue</th>
+              <th class="right">Feb Revenue</th>
+              <th class="right">Total Revenue</th>
+              <th class="right">Total QTY</th>
+              <th class="right">Gr Revenue</th>
+              <th class="right">Gr QTY</th>
+            </tr>
+          </thead>
+          <tbody id="natTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 2: REGION
+    ══════════════════════════════════════════ -->
+    <div class="section" id="sec-region">
+      <div class="section-title">Penjualan per Region</div>
+
+      <div class="region-grid" id="regionCards"></div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Revenue per Region — 3 Tahun</div>
+              <div class="chart-subtitle">Miliar Rp, YTD Jan–Feb</div>
+            </div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#1A6B3A"></div>2024</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#1F4E79"></div>2025</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#B45309"></div>2026</div>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chartRegRev"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Pangsa Revenue 2026</div>
+              <div class="chart-subtitle">Kontribusi per region</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chartRegPie"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Detail Revenue & QTY per Region</div></div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Region</th>
+              <th class="right">Rev 2024</th><th class="right">Rev 2025</th><th class="right">Rev 2026</th>
+              <th class="right">Gr 24→25</th><th class="right">Gr 25→26</th>
+              <th class="right">QTY 2024</th><th class="right">QTY 2025</th><th class="right">QTY 2026</th>
+            </tr>
+          </thead>
+          <tbody id="regTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 3: PRODUK
+    ══════════════════════════════════════════ -->
+    <div class="section" id="sec-produk">
+      <div class="section-title">Breakdown per Produk</div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchProdTab('revenue',this)">Revenue</button>
+        <button class="tab-btn" onclick="switchProdTab('qty',this)">QTY</button>
+        <button class="tab-btn" onclick="switchProdTab('growth',this)">Growth</button>
+      </div>
+
+      <div class="chart-row" id="prodChartRow">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title" id="prodChartTitle">Revenue per Produk — 3 Tahun</div>
+              <div class="chart-subtitle">YTD Jan–Feb, miliar Rp</div>
+            </div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#1A6B3A"></div>2024</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#1F4E79"></div>2025</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#B45309"></div>2026</div>
+          </div>
+          <div class="chart-wrap" style="height:320px"><canvas id="chartProd"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title" id="prodRankTitle">Top Produk 2026</div>
+          </div>
+          <div id="prodRankBars"></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Tabel Lengkap per Produk</div></div>
+        <table class="data-table" id="prodTable">
+          <thead>
+            <tr>
+              <th>Produk</th>
+              <th class="right">Rev 2024</th><th class="right">Rev 2025</th><th class="right">Rev 2026</th>
+              <th class="right">Gr 24→25</th><th class="right">Gr 25→26</th>
+              <th class="right">QTY 2024</th><th class="right">QTY 2025</th><th class="right">QTY 2026</th>
+            </tr>
+          </thead>
+          <tbody id="prodTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 4: RUMAH SAKIT
+    ══════════════════════════════════════════ -->
+    <div class="section" id="sec-hospital">
+      <div class="section-title">Ranking Rumah Sakit</div>
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Top 15 RS — Revenue 2026</div>
+              <div class="chart-subtitle">YTD Jan–Feb 2026, dalam miliar Rp</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:460px"><canvas id="chartHospRank"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Distribusi per Region</div></div>
+          <div class="chart-wrap" style="height:200px"><canvas id="chartHospRegPie"></canvas></div>
+          <div style="margin-top:16px">
+            <div id="hospRankBars"></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Top 20 Rumah Sakit — Detail</div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Rumah Sakit</th><th>Region</th>
+              <th class="right">Rev 2024</th><th class="right">Rev 2025</th><th class="right">Rev 2026</th>
+              <th class="right">Gr 25→26</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="hospTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 5: COVERAGE
+    ══════════════════════════════════════════ -->
+    <div class="section" id="sec-coverage">
+      <div class="section-title">Hospital Coverage per Produk</div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total RS 2024</div>
+          <div class="kpi-value">185</div>
+          <div class="kpi-sub">Rumah sakit aktif Jan–Feb 2024</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Total RS 2025</div>
+          <div class="kpi-value">192</div>
+          <div class="kpi-sub">+7 vs 2024</div>
+          <div class="kpi-badge up arrow-up">+3.8%</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Total RS 2026</div>
+          <div class="kpi-value">234</div>
+          <div class="kpi-sub">+42 vs 2024</div>
+          <div class="kpi-badge up arrow-up">+21.9%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">New RS 2026</div>
+          <div class="kpi-value">78</div>
+          <div class="kpi-sub">RS baru vs 2025</div>
+          <div class="kpi-badge up">Akuisisi baru</div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Coverage RS per Produk — 3 Tahun</div>
+              <div class="chart-subtitle">Jumlah rumah sakit yang membeli tiap produk</div>
+            </div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#1A6B3A"></div>2024</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#1F4E79"></div>2025</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#B45309"></div>2026</div>
+          </div>
+          <div class="chart-wrap" style="height:320px"><canvas id="chartCov"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Growth Coverage 2025→2026</div></div>
+          <div class="chart-wrap" style="height:320px"><canvas id="chartCovGr"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Detail Coverage per Produk</div></div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Produk</th>
+              <th class="right">RS 2024</th><th class="right">RS 2025</th><th class="right">RS 2026</th>
+              <th class="right">Gr 24→25</th><th class="right">Gr 25→26</th>
+              <th>Tren</th>
+            </tr>
+          </thead>
+          <tbody id="covTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════
+         SECTION 6: PETA INDONESIA
+    ══════════════════════════════════════════ -->
+    <div class="section" id="sec-peta">
+      <div class="section-title">Peta Sebaran Penjualan — Provinsi</div>
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+        <div class="kpi-card">
+          <div class="kpi-label">Provinsi Terpetakan</div>
+          <div class="kpi-value">22</div>
+          <div class="kpi-sub">Dari data rumah sakit teridentifikasi</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Provinsi Terkuat 2026</div>
+          <div class="kpi-value" style="font-size:18px">DKI Jakarta</div>
+          <div class="kpi-sub">Rp 2,28 M revenue Jan–Feb 2026</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Pertumbuhan Tertinggi</div>
+          <div class="kpi-value" style="font-size:18px">Sulawesi Utara</div>
+          <div class="kpi-sub">+347% revenue 2025→2026</div>
+        </div>
+      </div>
+
+      <!-- Year selector & metric toggle -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+        <div class="tab-bar" style="margin-bottom:0">
+          <button class="tab-btn active" onclick="switchMapYear('2026',this)">2026</button>
+          <button class="tab-btn" onclick="switchMapYear('2025',this)">2025</button>
+          <button class="tab-btn" onclick="switchMapYear('2024',this)">2024</button>
+          <button class="tab-btn" onclick="switchMapYear('growth',this)">Growth 25→26</button>
+        </div>
+        <div class="tab-bar" style="margin-bottom:0">
+          <button class="tab-btn active" onclick="switchMapMetric('amt',this)">Revenue</button>
+          <button class="tab-btn" onclick="switchMapMetric('qty',this)">QTY</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start">
+        <!-- SVG Map -->
+        <div class="chart-card" style="padding:16px">
+          <div id="mapLegend" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;font-size:11px;color:var(--text-muted)">
+            <span>Rendah</span>
+            <div id="legendGrad" style="width:140px;height:10px;border-radius:3px;background:linear-gradient(to right,#DBEAFE,#1E40AF)"></div>
+            <span>Tinggi</span>
+            <span id="legendUnit" style="margin-left:8px;font-weight:600;color:var(--navy)">Revenue (Rp)</span>
+          </div>
+          <div id="mapTooltip" style="display:none;position:absolute;background:#1F2937;color:#fff;font-size:12px;padding:8px 12px;border-radius:6px;pointer-events:none;z-index:200;line-height:1.6"></div>
+          <div style="overflow:visible;position:relative">
+            <svg id="indoMap" viewBox="0 0 900 500" width="100%" style="display:block"></svg>
+          </div>
+        </div>
+
+        <!-- Province ranking panel -->
+        <div class="chart-card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px" id="rankPanelTitle">Revenue per Provinsi — 2026</div>
+          <div id="provRankList"></div>
+        </div>
+      </div>
+
+      <!-- Detail table -->
+      <div class="chart-card" style="margin-top:16px">
+        <div class="chart-header"><div class="chart-title">Detail Penjualan per Provinsi</div></div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Provinsi</th><th>Region</th>
+              <th class="right">Rev 2024</th><th class="right">Rev 2025</th><th class="right">Rev 2026</th>
+              <th class="right">Gr 24→25</th><th class="right">Gr 25→26</th>
+              <th class="right">QTY 2026</th>
+            </tr>
+          </thead>
+          <tbody id="provTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+const NAT = {
+  "2024":{"jan_amt":4267330772.98,"feb_amt":4017875141.7,"total_amt":8285205914.68,"jan_qty":17297,"feb_qty":14659,"total_qty":31956},
+  "2025":{"jan_amt":3701292251.93,"feb_amt":4787351674.19,"total_amt":8488643926.12,"jan_qty":15317,"feb_qty":18745,"total_qty":34062},
+  "2026":{"jan_amt":4799894450.55,"feb_amt":5456212703.93,"total_amt":10256107154.48,"jan_qty":18736,"feb_qty":25280,"total_qty":44016}
+};
+const REG = {
+  "WEST":{"2024":{"jan_amt":2418237592.75,"feb_amt":2531977424.04,"total_amt":4950215016.79,"jan_qty":8347,"feb_qty":8540,"total_qty":16887},"2025":{"jan_amt":2348102093.52,"feb_amt":3002930408.02,"total_amt":5351032501.54,"jan_qty":8498,"feb_qty":10261,"total_qty":18759},"2026":{"jan_amt":2656339688.31,"feb_amt":3185840734.73,"total_amt":5842180423.04,"jan_qty":10098,"feb_qty":13515,"total_qty":23613}},
+  "CENTRAL":{"2024":{"jan_amt":739346385,"feb_amt":495703930,"total_amt":1235050315,"jan_qty":4355,"feb_qty":2780,"total_qty":7135},"2025":{"jan_amt":656783785,"feb_amt":620543068,"total_amt":1277326853,"jan_qty":3651,"feb_qty":3532,"total_qty":7183},"2026":{"jan_amt":911387144.1,"feb_amt":1018779705,"total_amt":1930166849.1,"jan_qty":4601,"feb_qty":5419,"total_qty":10020}},
+  "EAST":{"2024":{"jan_amt":1109746795.23,"feb_amt":990193787.66,"total_amt":2099940582.89,"jan_qty":4595,"feb_qty":3339,"total_qty":7934},"2025":{"jan_amt":696406373.41,"feb_amt":1163878198.17,"total_amt":1860284571.58,"jan_qty":3168,"feb_qty":4952,"total_qty":8120},"2026":{"jan_amt":1232167618.14,"feb_amt":1251592264.2,"total_amt":2483759882.34,"jan_qty":4037,"feb_qty":6346,"total_qty":10383}}
+};
+const PROD = {
+  "J-Wire":{"2024":{"total_amt":208489840.9,"total_qty":1060},"2025":{"total_amt":289477052,"total_qty":1476},"2026":{"total_amt":455165424.61,"total_qty":2289}},
+  "Inflation Device":{"2024":{"total_amt":1049353252.85,"total_qty":1769},"2025":{"total_amt":1281598450.95,"total_qty":2320},"2026":{"total_amt":1183207474.5,"total_qty":2140}},
+  "Inflation Device Kit":{"2024":{"total_amt":1542869552.4,"total_qty":1942},"2025":{"total_amt":1888543518.05,"total_qty":2451},"2026":{"total_amt":2297331924.2,"total_qty":2986}},
+  "High Pressure Tubing":{"2024":{"total_amt":602372810.8,"total_qty":8310},"2025":{"total_amt":727236242,"total_qty":9451},"2026":{"total_amt":1210826810.6,"total_qty":14806}},
+  "Manifold":{"2024":{"total_amt":350062447.57,"total_qty":4996},"2025":{"total_amt":433347585.26,"total_qty":6198},"2026":{"total_amt":516592394.06,"total_qty":7779}},
+  "Y-Valve":{"2024":{"total_amt":544259642.5,"total_qty":3675},"2025":{"total_amt":593280675.75,"total_qty":4298},"2026":{"total_amt":612156756.05,"total_qty":4520}},
+  "Anscare Device":{"2024":{"total_amt":59480749,"total_qty":153},"2025":{"total_amt":158274373,"total_qty":356},"2026":{"total_amt":178458693,"total_qty":367}},
+  "Anscare Pad":{"2024":{"total_amt":30777789,"total_qty":103},"2025":{"total_amt":41714270,"total_qty":128},"2026":{"total_amt":59439754,"total_qty":180}},
+  "Balancium":{"2024":{"total_amt":187189630.68,"total_qty":177},"2025":{"total_amt":198344338.5,"total_qty":193},"2026":{"total_amt":242178608,"total_qty":265}},
+  "Brilliant":{"2024":{"total_amt":481130928.2,"total_qty":1393},"2025":{"total_amt":648085030.45,"total_qty":1851},"2026":{"total_amt":730137701.4,"total_qty":2252}},
+  "Orien":{"2024":{"total_amt":849684069.1,"total_qty":881},"2025":{"total_amt":1175470262.56,"total_qty":1236},"2026":{"total_amt":1528616670.91,"total_qty":1629}},
+  "Rayband":{"2024":{"total_amt":304976600,"total_qty":1545},"2025":{"total_amt":338817683,"total_qty":1646},"2026":{"total_amt":275323481.85,"total_qty":1276}},
+  "Shoocin":{"2024":{"total_amt":468012435.2,"total_qty":1931},"2025":{"total_amt":380884442.5,"total_qty":1635},"2026":{"total_amt":587138000.2,"total_qty":2555}},
+  "Ultraskin":{"2024":{"total_amt":166039659,"total_qty":398},"2025":{"total_amt":255445827,"total_qty":640},"2026":{"total_amt":286280486.1,"total_qty":663}}
+};
+const HOSP = [
+  {"name":"RS SENTRA MEDIKA CISALAK","region":"WEST","y2024":503409558,"y2025":419998304,"y2026":615064845},
+  {"name":"RUMAH SAKIT JANTUNG HARAPAN KITA","region":"WEST","y2024":337809152,"y2025":365484701,"y2026":435020414},
+  {"name":"RSUP DR HASAN SADIKIN","region":"CENTRAL","y2024":203809011,"y2025":338225221,"y2026":425425200},
+  {"name":"RS JAKARTA HEART CENTER","region":"WEST","y2024":231753545,"y2025":308555285,"y2026":298060950},
+  {"name":"RSUD CIAWI NON KSO","region":"WEST","y2024":230573498,"y2025":435209490,"y2026":278058014},
+  {"name":"RSUD DR. M. YUNUS BENGKULU","region":"WEST","y2024":353708919,"y2025":236238737,"y2026":275936028},
+  {"name":"RSUP PROF DR RD KANDOU MANADO","region":"EAST","y2024":74078818,"y2025":45005345,"y2026":251115114},
+  {"name":"RS SENTRA MEDIKA CIBINONG","region":"WEST","y2024":201239400,"y2025":172309156,"y2026":244758906},
+  {"name":"RSU MEURAXA BANDA ACEH","region":"WEST","y2024":0,"y2025":111364615,"y2026":237478445},
+  {"name":"PT. EKAMAS INTERNATIONAL HOSPITAL","region":"WEST","y2024":1687500,"y2025":52944756,"y2026":233669958},
+  {"name":"RUMAH SAKIT DR. SAIFUL ANWAR","region":"EAST","y2024":206378354,"y2025":0,"y2026":215464830},
+  {"name":"RS JHC Tasikmalaya","region":"CENTRAL","y2024":0,"y2025":57159080,"y2026":215072625},
+  {"name":"RSUD DR. SOETOMO","region":"EAST","y2024":0,"y2025":224647215,"y2026":213215600},
+  {"name":"RS POLRI","region":"WEST","y2024":90384775,"y2025":90291490,"y2026":200004919},
+  {"name":"RSUP Prof Dr IGNG Ngoerah","region":"EAST","y2024":0,"y2025":199738751,"y2026":190930024},
+  {"name":"RS HERMINA DEPOK","region":"WEST","y2024":299322000,"y2025":274567820,"y2026":188956162},
+  {"name":"RSUD DR SOEBANDI","region":"EAST","y2024":85677888,"y2025":62585061,"y2026":160038000},
+  {"name":"RS SENTRA MEDIKA CIKARANG","region":"WEST","y2024":86071911,"y2025":51527592,"y2026":159989816},
+  {"name":"RS UNIVERSITAS MUHAMMADIYAH MALANG","region":"EAST","y2024":99300000,"y2025":135910800,"y2026":155260800},
+  {"name":"RSUD ACHMAD MOCHTAR BUKITTINGGI","region":"WEST","y2024":148539148,"y2025":95164960,"y2026":154246016}
+];
+const COV = {
+  "J-Wire":{"2024":52,"2025":56,"2026":73},
+  "Inflation Device":{"2024":58,"2025":65,"2026":59},
+  "Inflation Device Kit":{"2024":60,"2025":63,"2026":82},
+  "High Pressure Tubing":{"2024":81,"2025":100,"2026":130},
+  "Manifold":{"2024":87,"2025":101,"2026":126},
+  "Y-Valve":{"2024":64,"2025":74,"2026":84},
+  "Anscare Device":{"2024":11,"2025":12,"2026":9},
+  "Anscare Pad":{"2024":13,"2025":6,"2026":8},
+  "Balancium":{"2024":17,"2025":22,"2026":24},
+  "Brilliant":{"2024":42,"2025":48,"2026":51},
+  "Orien":{"2024":63,"2025":72,"2026":79},
+  "Rayband":{"2024":36,"2025":48,"2026":62},
+  "Shoocin":{"2024":57,"2025":73,"2026":87},
+  "Ultraskin":{"2024":31,"2025":42,"2026":53}
+};
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+const B = v => 'Rp '+Math.round(v/1e9*10)/10+' M';
+const M = v => 'Rp '+Math.round(v/1e6)+' jt';
+const K = v => Math.round(v).toLocaleString('id-ID');
+const pf = v => (v>=0?'+':'')+Math.round(v*1000)/10+'%';
+const gr = (a,b) => b>0?(a-b)/b:null;
+const COLORS = {
+  '2024':'#1A6B3A','2025':'#1F4E79','2026':'#B45309',
+  'WEST':'#F59E0B','CENTRAL':'#3B82F6','EAST':'#10B981'
+};
+const ALPHA = c => c+'CC';
+
+let chartInstances = {};
+function mkChart(id, cfg){
+  if(chartInstances[id]) chartInstances[id].destroy();
+  chartInstances[id] = new Chart(document.getElementById(id), cfg);
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function showSection(name, el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ═══════════════════════════════════════════
+// SECTION 1: NASIONAL
+// ═══════════════════════════════════════════
+function initNasional(){
+  const r26=NAT['2026'].total_amt, r25=NAT['2025'].total_amt, r24=NAT['2024'].total_amt;
+  const q26=NAT['2026'].total_qty, q25=NAT['2025'].total_qty;
+  const grRev2526=gr(r26,r25), grQty2526=gr(q26,q25), grRev2425=gr(r25,r24);
+
+  document.getElementById('kpi-rev26').textContent=B(r26);
+  document.getElementById('kpi-qty26').textContent=K(q26);
+  document.getElementById('kpi-rev-yoy').textContent=pf(grRev2526);
+  const b1=document.getElementById('kpi-rev-gr2526');
+  b1.textContent=pf(grRev2526)+' vs 2025';
+  b1.className='kpi-badge '+(grRev2526>=0?'up arrow-up':'down arrow-down');
+  const b2=document.getElementById('kpi-qty-gr2526');
+  b2.textContent=pf(grQty2526)+' vs 2025';
+  b2.className='kpi-badge '+(grQty2526>=0?'up arrow-up':'down arrow-down');
+  document.getElementById('kpi-rev2425').textContent='2024→2025: '+pf(grRev2425);
+
+  // Revenue bar chart
+  mkChart('chartRevNat',{type:'bar',data:{
+    labels:['Januari','Februari'],
+    datasets:[
+      {label:'2024',data:[NAT['2024'].jan_amt/1e9,NAT['2024'].feb_amt/1e9],backgroundColor:COLORS['2024']},
+      {label:'2025',data:[NAT['2025'].jan_amt/1e9,NAT['2025'].feb_amt/1e9],backgroundColor:COLORS['2025']},
+      {label:'2026',data:[NAT['2026'].jan_amt/1e9,NAT['2026'].feb_amt/1e9],backgroundColor:COLORS['2026']}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v.toFixed(1)+' M'}},x:{grid:{display:false}}}}});
+
+  // QTY bar chart
+  mkChart('chartQtyNat',{type:'bar',data:{
+    labels:['Januari','Februari'],
+    datasets:[
+      {label:'2024',data:[NAT['2024'].jan_qty,NAT['2024'].feb_qty],backgroundColor:COLORS['2024']},
+      {label:'2025',data:[NAT['2025'].jan_qty,NAT['2025'].feb_qty],backgroundColor:COLORS['2025']},
+      {label:'2026',data:[NAT['2026'].jan_qty,NAT['2026'].feb_qty],backgroundColor:COLORS['2026']}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>K(v)}},x:{grid:{display:false}}}}});
+
+  // Product revenue 2026 donut/bar
+  const prodKeys=Object.keys(PROD);
+  const rev26vals=prodKeys.map(p=>Math.round(PROD[p]['2026'].total_amt/1e9*10)/10);
+  const sorted=prodKeys.map((p,i)=>({p,v:rev26vals[i]})).sort((a,b)=>b.v-a.v);
+  mkChart('chartProdRev26',{type:'bar',data:{
+    labels:sorted.map(x=>x.p),
+    datasets:[{data:sorted.map(x=>x.v),backgroundColor:'#1F4E79',borderRadius:3}]
+  },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>v+' M'}},y:{grid:{display:false},ticks:{font:{size:11}}}}}});
+
+  // Growth chart
+  const grVals=prodKeys.map(p=>{const g=gr(PROD[p]['2026'].total_amt,PROD[p]['2025'].total_amt);return Math.round((g||0)*1000)/10;});
+  const gSorted=prodKeys.map((p,i)=>({p,v:grVals[i]})).sort((a,b)=>b.v-a.v);
+  mkChart('chartProdGr',{type:'bar',data:{
+    labels:gSorted.map(x=>x.p),
+    datasets:[{data:gSorted.map(x=>x.v),backgroundColor:gSorted.map(x=>x.v>=0?'#10B981':'#EF4444'),borderRadius:3}]
+  },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{size:11}}}}}});
+
+  // National table
+  const tbody=document.getElementById('natTable');
+  const yrs=['2024','2025','2026'];
+  let rows='';
+  yrs.forEach((yr,i)=>{
+    const d=NAT[yr];
+    const prev=i>0?NAT[yrs[i-1]]:null;
+    const grR=prev?gr(d.total_amt,prev.total_amt):null;
+    const grQ=prev?gr(d.total_qty,prev.total_qty):null;
+    rows+=`<tr>
+      <td><strong>Jan–Feb ${yr}</strong></td>
+      <td class="right">${B(d.jan_amt)}</td>
+      <td class="right">${B(d.feb_amt)}</td>
+      <td class="right"><strong>${B(d.total_amt)}</strong></td>
+      <td class="right"><strong>${K(d.total_qty)}</strong></td>
+      <td class="right">${grR!==null?`<span class="${grR>=0?'pct-up':'pct-down'}">${pf(grR)}</span>`:'—'}</td>
+      <td class="right">${grQ!==null?`<span class="${grQ>=0?'pct-up':'pct-down'}">${pf(grQ)}</span>`:'—'}</td>
+    </tr>`;
+  });
+  tbody.innerHTML=rows;
+}
+
+// ═══════════════════════════════════════════
+// SECTION 2: REGION
+// ═══════════════════════════════════════════
+function initRegion(){
+  const regions=['WEST','CENTRAL','EAST'];
+  const regNames={'WEST':'West','CENTRAL':'Central','EAST':'East'};
+  const regColors={'WEST':'#F59E0B','CENTRAL':'#3B82F6','EAST':'#10B981'};
+  const regBg={'WEST':'#FFFBEB','CENTRAL':'#EFF6FF','EAST':'#F0FDF4'};
+
+  // Region cards
+  const cards=document.getElementById('regionCards');
+  cards.innerHTML=regions.map(rgn=>{
+    const d26=REG[rgn]['2026'], d25=REG[rgn]['2025'], d24=REG[rgn]['2024'];
+    const grR=gr(d26.total_amt,d25.total_amt);
+    const tot2026=Object.values(REG).reduce((s,r)=>s+r['2026'].total_amt,0);
+    const share=d26.total_amt/tot2026;
+    return `<div class="region-card" style="border-top:3px solid ${regColors[rgn]}">
+      <div class="region-name" style="color:${regColors[rgn]}">${rgn}</div>
+      <div style="font-size:22px;font-weight:600;color:#111827;font-family:'IBM Plex Mono',monospace">${B(d26.total_amt)}</div>
+      <div style="font-size:11px;color:#6B7280;margin:4px 0 12px">Revenue 2026 &nbsp;|&nbsp; ${Math.round(share*1000)/10}% nasional</div>
+      <div class="region-kpi">
+        <div><div style="font-size:10px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.05em">QTY 2026</div><div style="font-size:14px;font-weight:600">${K(d26.total_qty)}</div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.05em">Gr 25→26</div><div style="font-size:14px;font-weight:600" class="${grR>=0?'pct-up':'pct-down'}">${pf(grR)}</div></div>
+      </div>
+      <div style="font-size:11px;color:#6B7280">2024: ${B(d24.total_amt)} &nbsp;|&nbsp; 2025: ${B(d25.total_amt)}</div>
+    </div>`;
+  }).join('');
+
+  // Bar chart
+  mkChart('chartRegRev',{type:'bar',data:{
+    labels:regions,
+    datasets:[
+      {label:'2024',data:regions.map(r=>Math.round(REG[r]['2024'].total_amt/1e9*10)/10),backgroundColor:COLORS['2024']},
+      {label:'2025',data:regions.map(r=>Math.round(REG[r]['2025'].total_amt/1e9*10)/10),backgroundColor:COLORS['2025']},
+      {label:'2026',data:regions.map(r=>Math.round(REG[r]['2026'].total_amt/1e9*10)/10),backgroundColor:COLORS['2026']}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+' M'}},x:{grid:{display:false}}}}});
+
+  // Pie chart
+  mkChart('chartRegPie',{type:'doughnut',data:{
+    labels:regions,
+    datasets:[{data:regions.map(r=>Math.round(REG[r]['2026'].total_amt/1e9*10)/10),backgroundColor:regions.map(r=>regColors[r]),borderWidth:2,borderColor:'#fff'}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:12},padding:12}}}}});
+
+  // Table
+  const tb=document.getElementById('regTable');
+  tb.innerHTML=regions.map(rgn=>{
+    const d24=REG[rgn]['2024'],d25=REG[rgn]['2025'],d26=REG[rgn]['2026'];
+    const g2425=gr(d25.total_amt,d24.total_amt), g2526=gr(d26.total_amt,d25.total_amt);
+    return `<tr>
+      <td><span class="badge-region badge-${rgn}">${rgn}</span></td>
+      <td class="right">${B(d24.total_amt)}</td><td class="right">${B(d25.total_amt)}</td><td class="right"><strong>${B(d26.total_amt)}</strong></td>
+      <td class="right"><span class="${g2425>=0?'pct-up':'pct-down'}">${pf(g2425)}</span></td>
+      <td class="right"><span class="${g2526>=0?'pct-up':'pct-down'}">${pf(g2526)}</span></td>
+      <td class="right">${K(d24.total_qty)}</td><td class="right">${K(d25.total_qty)}</td><td class="right"><strong>${K(d26.total_qty)}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// SECTION 3: PRODUK
+// ═══════════════════════════════════════════
+let prodChart, prodTab='revenue';
+function initProduk(){
+  renderProdChart('revenue');
+  renderProdTable();
+}
+function switchProdTab(tab, el){
+  prodTab=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderProdChart(tab);
+}
+function renderProdChart(tab){
+  const keys=Object.keys(PROD);
+  const dataFn=(yr)=>keys.map(p=>tab==='revenue'?Math.round(PROD[p][yr].total_amt/1e9*10)/10:tab==='qty'?PROD[p][yr].total_qty:Math.round(gr(PROD[p]['2026'][tab==='revenue'?'total_amt':'total_qty'],PROD[p]['2025'][tab==='revenue'?'total_amt':'total_qty'])*1000)/10);
+
+  if(tab==='growth'){
+    const col=tab==='revenue'?'total_amt':'total_amt';
+    const grData=keys.map(p=>Math.round((gr(PROD[p]['2026'].total_amt,PROD[p]['2025'].total_amt)||0)*1000)/10);
+    const sorted=keys.map((p,i)=>({p,v:grData[i]})).sort((a,b)=>b.v-a.v);
+    mkChart('chartProd',{type:'bar',data:{labels:sorted.map(x=>x.p),datasets:[{data:sorted.map(x=>x.v),backgroundColor:sorted.map(x=>x.v>=0?'#10B981':'#EF4444'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:35,font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>v+'%'}}}}});
+    document.getElementById('prodChartTitle').textContent='Growth Revenue 2025 → 2026';
+    renderProdRankBars(keys.map((p,i)=>({p,v:Math.round((gr(PROD[p]['2026'].total_amt,PROD[p]['2025'].total_amt)||0)*100)})).sort((a,b)=>b.v-a.v).slice(0,8),'%','Growth 2025→2026');
+  } else {
+    const yr_data=['2024','2025','2026'].map(yr=>keys.map(p=>tab==='revenue'?Math.round(PROD[p][yr].total_amt/1e9*10)/10:PROD[p][yr].total_qty));
+    mkChart('chartProd',{type:'bar',data:{labels:keys,datasets:[{label:'2024',data:yr_data[0],backgroundColor:COLORS['2024']},{label:'2025',data:yr_data[1],backgroundColor:COLORS['2025']},{label:'2026',data:yr_data[2],backgroundColor:COLORS['2026']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:35,font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>tab==='revenue'?v+' M':K(v)}}}}});
+    document.getElementById('prodChartTitle').textContent=tab==='revenue'?'Revenue per Produk — 3 Tahun':'QTY per Produk — 3 Tahun';
+    const sorted=keys.map(p=>({p,v:tab==='revenue'?Math.round(PROD[p]['2026'].total_amt/1e6):PROD[p]['2026'].total_qty})).sort((a,b)=>b.v-a.v).slice(0,8);
+    renderProdRankBars(sorted, tab==='revenue'?' jt':' unit', 'Top Produk 2026');
+  }
+}
+function renderProdRankBars(items, suffix, title){
+  document.getElementById('prodRankTitle').textContent=title;
+  const max=Math.max(...items.map(x=>Math.abs(x.v)));
+  document.getElementById('prodRankBars').innerHTML=items.map(x=>`
+    <div class="rank-bar-wrap">
+      <div class="rank-label">${x.p}</div>
+      <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${max?Math.abs(x.v)/max*100:0}%;background:${x.v>=0?'#1F4E79':'#EF4444'}"></div></div>
+      <div class="rank-value">${x.v}${suffix}</div>
+    </div>`).join('');
+}
+function renderProdTable(){
+  document.getElementById('prodTableBody').innerHTML=Object.keys(PROD).map(p=>{
+    const d24=PROD[p]['2024'],d25=PROD[p]['2025'],d26=PROD[p]['2026'];
+    const gr2425r=gr(d25.total_amt,d24.total_amt), gr2526r=gr(d26.total_amt,d25.total_amt);
+    return `<tr>
+      <td><strong>${p}</strong></td>
+      <td class="right">${B(d24.total_amt)}</td><td class="right">${B(d25.total_amt)}</td><td class="right"><strong>${B(d26.total_amt)}</strong></td>
+      <td class="right"><span class="${gr2425r>=0?'pct-up':'pct-down'}">${pf(gr2425r)}</span></td>
+      <td class="right"><span class="${gr2526r>=0?'pct-up':'pct-down'}">${pf(gr2526r)}</span></td>
+      <td class="right">${K(d24.total_qty)}</td><td class="right">${K(d25.total_qty)}</td><td class="right"><strong>${K(d26.total_qty)}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// SECTION 4: HOSPITAL
+// ═══════════════════════════════════════════
+function initHospital(){
+  // Horizontal bar top 15
+  const top15=HOSP.slice(0,15);
+  const regColors={'WEST':'#F59E0B','CENTRAL':'#3B82F6','EAST':'#10B981'};
+  mkChart('chartHospRank',{type:'bar',data:{
+    labels:top15.map(h=>h.name.length>30?h.name.substring(0,30)+'…':h.name),
+    datasets:[
+      {label:'2024',data:top15.map(h=>Math.round(h.y2024/1e9*10)/10),backgroundColor:COLORS['2024']},
+      {label:'2025',data:top15.map(h=>Math.round(h.y2025/1e9*10)/10),backgroundColor:COLORS['2025']},
+      {label:'2026',data:top15.map(h=>Math.round(h.y2026/1e9*10)/10),backgroundColor:COLORS['2026']}
+    ]
+  },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>v+' M'},grid:{display:true}},y:{ticks:{font:{size:10}},grid:{display:false}}}}});
+
+  // Region pie
+  const regCount={'WEST':HOSP.filter(h=>h.region==='WEST').length,'CENTRAL':HOSP.filter(h=>h.region==='CENTRAL').length,'EAST':HOSP.filter(h=>h.region==='EAST').length};
+  mkChart('chartHospRegPie',{type:'doughnut',data:{labels:['West','Central','East'],datasets:[{data:[regCount.WEST,regCount.CENTRAL,regCount.EAST],backgroundColor:['#F59E0B','#3B82F6','#10B981'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},padding:8}}}}});
+
+  // Rank bars
+  const max26=HOSP[0].y2026;
+  document.getElementById('hospRankBars').innerHTML=HOSP.slice(0,8).map(h=>`
+    <div class="rank-bar-wrap">
+      <div class="rank-label" style="width:160px">${h.name.substring(0,22)}${h.name.length>22?'…':''}</div>
+      <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${h.y2026/max26*100}%;background:${regColors[h.region]||'#1F4E79'}"></div></div>
+      <div class="rank-value">${Math.round(h.y2026/1e6)} jt</div>
+    </div>`).join('');
+
+  // Table
+  document.getElementById('hospTable').innerHTML=HOSP.map((h,i)=>{
+    const g=gr(h.y2026,h.y2025);
+    let status='';
+    if(h.y2024>0&&h.y2025>0&&h.y2026>0) status='<span style="background:#DCFCE7;color:#166534;font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px">Konsisten</span>';
+    else if(h.y2025===0&&h.y2026>0) status='<span style="background:#DBEAFE;color:#1E40AF;font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px">Reaktivasi</span>';
+    else if(h.y2024===0&&h.y2025===0&&h.y2026>0) status='<span style="background:#FEF9C3;color:#713F12;font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px">New 2026</span>';
+    else if(h.y2024===0&&h.y2026>0) status='<span style="background:#FEF9C3;color:#713F12;font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px">New</span>';
+    else status='<span style="background:#F3F4F6;color:#6B7280;font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px">Lainnya</span>';
+    return `<tr>
+      <td style="color:#9CA3AF;font-size:11px">${i+1}</td>
+      <td><strong style="font-size:12px">${h.name}</strong></td>
+      <td><span class="badge-region badge-${h.region}">${h.region}</span></td>
+      <td class="right" style="font-size:12px">${h.y2024>0?M(h.y2024):'—'}</td>
+      <td class="right" style="font-size:12px">${h.y2025>0?M(h.y2025):'—'}</td>
+      <td class="right" style="font-size:12px"><strong>${M(h.y2026)}</strong></td>
+      <td class="right">${g!==null?`<span class="${g>=0?'pct-up':'pct-down'}">${pf(g)}</span>`:'—'}</td>
+      <td>${status}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// SECTION 5: COVERAGE
+// ═══════════════════════════════════════════
+function initCoverage(){
+  const prods=Object.keys(COV);
+  mkChart('chartCov',{type:'bar',data:{
+    labels:prods,
+    datasets:[
+      {label:'2024',data:prods.map(p=>COV[p]['2024']),backgroundColor:COLORS['2024']},
+      {label:'2025',data:prods.map(p=>COV[p]['2025']),backgroundColor:COLORS['2025']},
+      {label:'2026',data:prods.map(p=>COV[p]['2026']),backgroundColor:COLORS['2026']}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:35,font:{size:10}},grid:{display:false}},y:{ticks:{stepSize:20}}}}});
+
+  const grData=prods.map(p=>Math.round((gr(COV[p]['2026'],COV[p]['2025'])||0)*1000)/10);
+  const gSorted=prods.map((p,i)=>({p,v:grData[i]})).sort((a,b)=>b.v-a.v);
+  mkChart('chartCovGr',{type:'bar',data:{labels:gSorted.map(x=>x.p),datasets:[{data:gSorted.map(x=>x.v),backgroundColor:gSorted.map(x=>x.v>=0?'#10B981':'#EF4444'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{size:11}}}}}});
+
+  document.getElementById('covTable').innerHTML=prods.map(p=>{
+    const c24=COV[p]['2024'],c25=COV[p]['2025'],c26=COV[p]['2026'];
+    const g2425=gr(c25,c24), g2526=gr(c26,c25);
+    const maxV=Math.max(c24,c25,c26);
+    const bar=(v,color)=>`<span style="display:inline-block;width:${Math.round(v/maxV*60)}px;height:7px;background:${color};border-radius:2px;vertical-align:middle;margin-right:2px"></span>`;
+    return `<tr>
+      <td><strong>${p}</strong></td>
+      <td class="right">${c24}</td><td class="right">${c25}</td><td class="right"><strong>${c26}</strong></td>
+      <td class="right"><span class="${g2425>=0?'pct-up':'pct-down'}">${pf(g2425)}</span></td>
+      <td class="right"><span class="${g2526>=0?'pct-up':'pct-down'}">${pf(g2526)}</span></td>
+      <td>${bar(c24,COLORS['2024'])}${bar(c25,COLORS['2025'])}${bar(c26,COLORS['2026'])}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// INIT ALL
+// ═══════════════════════════════════════════
+initNasional();
+initRegion();
+initProduk();
+initHospital();
+initCoverage();
+
+// ═══════════════════════════════════════════
+// SECTION 6: PETA INDONESIA
+// ═══════════════════════════════════════════
+const PROV_DATA = {
+  "Aceh":{"region":"WEST","data":{"2024":{"amt":104220232,"qty":213},"2025":{"amt":185254917,"qty":554},"2026":{"amt":248331238,"qty":670}}},
+  "Sumatera Utara":{"region":"CENTRAL","data":{"2024":{"amt":179239598,"qty":671},"2025":{"amt":143781253,"qty":570},"2026":{"amt":183876040,"qty":854}}},
+  "Sumatera Barat":{"region":"WEST","data":{"2024":{"amt":148539148,"qty":318},"2025":{"amt":120029800,"qty":816},"2026":{"amt":236849625,"qty":2062}}},
+  "Bengkulu":{"region":"WEST","data":{"2024":{"amt":353708919,"qty":600},"2025":{"amt":236238737,"qty":1000},"2026":{"amt":275936028,"qty":1500}}},
+  "Lampung":{"region":"WEST","data":{"2024":{"amt":0,"qty":0},"2025":{"amt":0,"qty":0},"2026":{"amt":310000,"qty":2}}},
+  "Kepulauan Riau":{"region":"WEST","data":{"2024":{"amt":113125029,"qty":259},"2025":{"amt":81437451,"qty":146},"2026":{"amt":54392750,"qty":57}}},
+  "Jambi":{"region":"WEST","data":{"2024":{"amt":0,"qty":0},"2025":{"amt":484234,"qty":2},"2026":{"amt":9345040,"qty":8}}},
+  "DKI Jakarta":{"region":"WEST","data":{"2024":{"amt":1701811562,"qty":6676},"2025":{"amt":1936480871,"qty":7338},"2026":{"amt":2283124264,"qty":9942}}},
+  "Banten":{"region":"WEST","data":{"2024":{"amt":276374331,"qty":1492},"2025":{"amt":331972275,"qty":1699},"2026":{"amt":241874640,"qty":1304}}},
+  "Jawa Barat":{"region":"CENTRAL","data":{"2024":{"amt":1119671662,"qty":3903},"2025":{"amt":1403820498,"qty":3619},"2026":{"amt":987307053,"qty":2870}}},
+  "Jawa Tengah":{"region":"CENTRAL","data":{"2024":{"amt":1687500,"qty":3},"2025":{"amt":52944756,"qty":114},"2026":{"amt":233669958,"qty":421}}},
+  "Jawa Timur":{"region":"EAST","data":{"2024":{"amt":781974907,"qty":2601},"2025":{"amt":606124454,"qty":2424},"2026":{"amt":855076215,"qty":3059}}},
+  "Bali":{"region":"EAST","data":{"2024":{"amt":101744795,"qty":150},"2025":{"amt":270968676,"qty":926},"2026":{"amt":244640820,"qty":1232}}},
+  "Nusa Tenggara Barat":{"region":"EAST","data":{"2024":{"amt":0,"qty":0},"2025":{"amt":51771732,"qty":192},"2026":{"amt":58768034,"qty":244}}},
+  "Kalimantan Barat":{"region":"EAST","data":{"2024":{"amt":0,"qty":0},"2025":{"amt":0,"qty":0},"2026":{"amt":93975000,"qty":223}}},
+  "Kalimantan Tengah":{"region":"CENTRAL","data":{"2024":{"amt":12705000,"qty":10},"2025":{"amt":169516572,"qty":587},"2026":{"amt":64911770,"qty":103}}},
+  "Kalimantan Timur":{"region":"CENTRAL","data":{"2024":{"amt":43636400,"qty":100},"2025":{"amt":201672058,"qty":749},"2026":{"amt":55200000,"qty":120}}},
+  "Sulawesi Utara":{"region":"EAST","data":{"2024":{"amt":92688599,"qty":291},"2025":{"amt":69625501,"qty":370},"2026":{"amt":321406546,"qty":1178}}},
+  "Gorontalo":{"region":"EAST","data":{"2024":{"amt":104300123,"qty":369},"2025":{"amt":29783473,"qty":135},"2026":{"amt":0,"qty":0}}},
+  "Sulawesi Tengah":{"region":"EAST","data":{"2024":{"amt":115472830,"qty":253},"2025":{"amt":70723264,"qty":187},"2026":{"amt":0,"qty":0}}},
+  "Sulawesi Tenggara":{"region":"EAST","data":{"2024":{"amt":32534036,"qty":107},"2025":{"amt":67086293,"qty":332},"2026":{"amt":120103626,"qty":440}}},
+  "Sulawesi Selatan":{"region":"EAST","data":{"2024":{"amt":172442574,"qty":804},"2025":{"amt":222211961,"qty":1573},"2026":{"amt":209775707,"qty":1321}}}
+};
+
+// Simplified province paths (approximate SVG paths for Indonesia map)
+// Each province represented as simplified polygon centroid + bubble
+const PROV_CENTROIDS = {
+  "Aceh":           {x:105, y:98},
+  "Sumatera Utara": {x:148, y:132},
+  "Sumatera Barat": {x:148, y:192},
+  "Bengkulu":       {x:160, y:240},
+  "Lampung":        {x:192, y:282},
+  "Jambi":          {x:195, y:222},
+  "Kepulauan Riau": {x:240, y:210},
+  "DKI Jakarta":    {x:258, y:300},
+  "Banten":         {x:238, y:308},
+  "Jawa Barat":     {x:290, y:312},
+  "Jawa Tengah":    {x:338, y:308},
+  "Jawa Timur":     {x:392, y:312},
+  "Bali":           {x:432, y:328},
+  "Nusa Tenggara Barat": {x:466, y:342},
+  "Kalimantan Barat":    {x:360, y:230},
+  "Kalimantan Tengah":   {x:420, y:220},
+  "Kalimantan Timur":    {x:480, y:190},
+  "Sulawesi Utara":      {x:570, y:145},
+  "Gorontalo":           {x:555, y:175},
+  "Sulawesi Tengah":     {x:545, y:210},
+  "Sulawesi Tenggara":   {x:555, y:255},
+  "Sulawesi Selatan":    {x:530, y:245},
+};
+
+// Simplified Indonesia coastline paths (major islands outline)
+const ISLAND_PATHS = [
+  // Sumatera
+  "M80,78 L100,72 L130,80 L170,100 L195,130 L210,165 L215,200 L210,240 L195,270 L178,295 L158,305 L140,295 L125,270 L115,240 L108,200 L100,165 L88,130 L80,100 Z",
+  // Jawa
+  "M225,290 L250,285 L290,288 L330,290 L370,292 L405,295 L420,305 L410,315 L375,318 L335,316 L295,318 L255,315 L230,308 L222,300 Z",
+  // Kalimantan
+  "M310,175 L355,165 L400,158 L445,162 L490,170 L520,182 L525,205 L515,230 L495,250 L465,260 L435,258 L400,250 L368,248 L340,252 L318,245 L305,225 L305,200 Z",
+  // Sulawesi (simplified)
+  "M510,155 L535,148 L560,138 L585,142 L595,162 L585,185 L570,200 L560,225 L548,245 L538,265 L522,270 L510,255 L515,235 L525,212 L520,188 L505,172 Z",
+  // Bali & Lombok
+  "M425,318 L440,315 L450,320 L445,330 L432,332 L425,326 Z M455,325 L465,322 L475,327 L470,337 L458,338 L454,332 Z",
+  // Papua (simplified)
+  "M680,175 L720,165 L760,162 L800,168 L830,180 L845,200 L840,225 L820,245 L790,255 L755,258 L720,252 L690,240 L672,220 L668,198 Z",
+  // Maluku (approximate)
+  "M620,185 L635,178 L645,185 L642,198 L630,202 L618,196 Z",
+];
+
+let mapYear = '2026', mapMetric = 'amt';
+
+function getProvValue(prov, year, metric) {
+  const d = PROV_DATA[prov];
+  if(!d) return 0;
+  if(year === 'growth') {
+    const v25 = (d.data['2025']||{amt:0,qty:0})[metric];
+    const v26 = (d.data['2026']||{amt:0,qty:0})[metric];
+    return v25 > 0 ? (v26-v25)/v25 : null;
+  }
+  return (d.data[year]||{amt:0,qty:0})[metric] || 0;
+}
+
+function colorScale(val, min, max, isGrowth) {
+  if(val === null || val === 0) return '#E5E7EB';
+  if(isGrowth) {
+    if(val > 0) {
+      const t = Math.min(val/2, 1);
+      return lerpColor('#DCFCE7','#14532D',t);
+    } else {
+      const t = Math.min(Math.abs(val)/1, 1);
+      return lerpColor('#FEE2E2','#7F1D1D',t);
+    }
+  }
+  const t = max > min ? (val - min)/(max - min) : 0;
+  return lerpColor('#DBEAFE','#1E3A8A', Math.pow(t, 0.5));
+}
+
+function lerpColor(a, b, t) {
+  const ah = parseInt(a.slice(1),16), bh = parseInt(b.slice(1),16);
+  const ar=(ah>>16)&255, ag=(ah>>8)&255, ab=ah&255;
+  const br=(bh>>16)&255, bg=(bh>>8)&255, bb=bh&255;
+  const r=Math.round(ar+(br-ar)*t), g=Math.round(ag+(bg-ag)*t), bl2=Math.round(ab+(bb-ab)*t);
+  return `rgb(${r},${g},${bl2})`;
+}
+
+function renderMap() {
+  const svg = document.getElementById('indoMap');
+  svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const isGrowth = mapYear === 'growth';
+
+  // Draw island outlines
+  ISLAND_PATHS.forEach(d => {
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('d',d);
+    path.setAttribute('fill','#F1F5F9');
+    path.setAttribute('stroke','#CBD5E1');
+    path.setAttribute('stroke-width','0.8');
+    svg.appendChild(path);
+  });
+
+  // Compute values for all provinces
+  const vals = Object.keys(PROV_CENTROIDS).map(p => getProvValue(p, mapYear, mapMetric)).filter(v => v !== null && v > 0);
+  const minV = Math.min(...vals), maxV = Math.max(...vals);
+
+  // Compute max radius
+  const maxR = 36;
+
+  // Draw province bubbles
+  Object.entries(PROV_CENTROIDS).forEach(([prov, pos]) => {
+    const val = getProvValue(prov, mapYear, mapMetric);
+    if(val === null) return;
+
+    const color = colorScale(val, minV, maxV, isGrowth);
+    const r = val === 0 ? 5 : Math.max(8, maxR * Math.sqrt(Math.abs(val)/maxV));
+
+    // Circle
+    const circle = document.createElementNS(ns,'circle');
+    circle.setAttribute('cx',pos.x);
+    circle.setAttribute('cy',pos.y);
+    circle.setAttribute('r',val===0?4:r);
+    circle.setAttribute('fill', val===0?'#E5E7EB':color);
+    circle.setAttribute('stroke','#fff');
+    circle.setAttribute('stroke-width','1.5');
+    circle.setAttribute('opacity','0.88');
+    circle.style.cursor='pointer';
+    circle.style.transition='r 0.3s, opacity 0.2s';
+
+    // Hover
+    circle.addEventListener('mouseenter', (e) => {
+      circle.setAttribute('opacity','1');
+      circle.setAttribute('stroke-width','2.5');
+      showMapTooltip(e, prov, val);
+    });
+    circle.addEventListener('mousemove', (e) => moveMapTooltip(e));
+    circle.addEventListener('mouseleave', () => {
+      circle.setAttribute('opacity','0.88');
+      circle.setAttribute('stroke-width','1.5');
+      hideMapTooltip();
+    });
+    svg.appendChild(circle);
+
+    // Label (short name)
+    if(val > 0) {
+      const txt = document.createElementNS(ns,'text');
+      txt.setAttribute('x',pos.x);
+      txt.setAttribute('y',pos.y+4);
+      txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('fill','#fff');
+      txt.setAttribute('font-size','9');
+      txt.setAttribute('font-weight','600');
+      txt.setAttribute('pointer-events','none');
+      const shortName = prov.replace('Kepulauan ','Kep. ').replace('Nusa Tenggara ','NT ').replace('Kalimantan ','Kal. ').replace('Sulawesi ','Sul. ').replace('Sumatera ','Sum. ');
+      txt.textContent = r > 14 ? shortName.split(' ')[0] : '';
+      svg.appendChild(txt);
+    }
+  });
+
+  // Update legend gradient
+  if(isGrowth) {
+    document.getElementById('legendGrad').style.background='linear-gradient(to right,#FEE2E2,#E5E7EB,#14532D)';
+    document.getElementById('legendUnit').textContent='Merah = turun | Hijau = naik';
+    document.getElementById('mapLegend').querySelector('span').textContent='Turun';
+    document.getElementById('mapLegend').querySelectorAll('span')[2] && (document.getElementById('mapLegend').querySelectorAll('span')[2].textContent='Naik');
+  } else {
+    document.getElementById('legendGrad').style.background='linear-gradient(to right,#DBEAFE,#1E3A8A)';
+    document.getElementById('legendUnit').textContent=mapMetric==='amt'?'Revenue (Rp)':'QTY (unit)';
+    document.getElementById('mapLegend').querySelector('span').textContent='Rendah';
+  }
+
+  // Render rank list
+  renderProvRank();
+}
+
+function showMapTooltip(e, prov, val) {
+  const tt = document.getElementById('mapTooltip');
+  const d = PROV_DATA[prov];
+  if(!d) return;
+  const isGrowth = mapYear === 'growth';
+  let content = `<strong>${prov}</strong><br>Region: ${d.region}<br>`;
+  if(isGrowth) {
+    content += `Growth 2025→2026: ${val!==null?pf(val):'—'}`;
+    const v25=(d.data['2025']||{})[mapMetric]||0, v26=(d.data['2026']||{})[mapMetric]||0;
+    content += `<br>2025: ${mapMetric==='amt'?B(v25):K(v25)} → 2026: ${mapMetric==='amt'?B(v26):K(v26)}`;
+  } else {
+    content += `${mapYear}: ${mapMetric==='amt'?B(val):K(val)+' unit'}`;
+  }
+  tt.innerHTML = content;
+  tt.style.display='block';
+  moveMapTooltip(e);
+}
+function moveMapTooltip(e) {
+  const tt=document.getElementById('mapTooltip');
+  const rect=document.getElementById('indoMap').getBoundingClientRect();
+  tt.style.left=(e.clientX-rect.left+12)+'px';
+  tt.style.top=(e.clientY-rect.top-10)+'px';
+}
+function hideMapTooltip(){document.getElementById('mapTooltip').style.display='none';}
+
+function renderProvRank() {
+  const isGrowth = mapYear==='growth';
+  const provs = Object.keys(PROV_DATA);
+  const items = provs.map(p => {
+    const val = getProvValue(p, mapYear, mapMetric);
+    return {p, val: val||0};
+  }).filter(x=>x.val!==0).sort((a,b)=>isGrowth?b.val-a.val:b.val-a.val).slice(0,12);
+
+  const maxV=Math.max(...items.map(x=>Math.abs(x.val)));
+  const REG_C={'WEST':'#F59E0B','CENTRAL':'#3B82F6','EAST':'#10B981'};
+  document.getElementById('rankPanelTitle').textContent=isGrowth?'Growth Revenue 25→26':'Top Provinsi '+mapYear+' — '+(mapMetric==='amt'?'Revenue':'QTY');
+  document.getElementById('provRankList').innerHTML=items.map((x,i)=>{
+    const rgn=PROV_DATA[x.p].region;
+    const color=isGrowth?(x.val>=0?'#10B981':'#EF4444'):REG_C[rgn]||'#1F4E79';
+    const label=isGrowth?pf(x.val):(mapMetric==='amt'?B(x.val):K(x.val)+' unit');
+    return `<div class="rank-bar-wrap">
+      <div class="rank-label" style="width:130px;font-size:12px">${x.p}</div>
+      <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${Math.abs(x.val)/maxV*100}%;background:${color}"></div></div>
+      <div class="rank-value" style="width:90px;font-size:11px">${label}</div>
+    </div>`;
+  }).join('');
+}
+
+function switchMapYear(yr, el) {
+  mapYear=yr;
+  document.querySelectorAll('#sec-peta .tab-bar:first-of-type .tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderMap();
+}
+function switchMapMetric(m, el) {
+  mapMetric=m;
+  document.querySelectorAll('#sec-peta .tab-bar:nth-of-type(2) .tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderMap();
+}
+
+function initPeta() {
+  renderMap();
+  // Province detail table
+  const provs = Object.keys(PROV_DATA).sort((a,b)=>{
+    const v26a=(PROV_DATA[a].data['2026']||{}).amt||0;
+    const v26b=(PROV_DATA[b].data['2026']||{}).amt||0;
+    return v26b-v26a;
+  });
+  document.getElementById('provTable').innerHTML = provs.map(p=>{
+    const d=PROV_DATA[p];
+    const r24=(d.data['2024']||{}).amt||0;
+    const r25=(d.data['2025']||{}).amt||0;
+    const r26=(d.data['2026']||{}).amt||0;
+    const q26=(d.data['2026']||{}).qty||0;
+    const g2425=gr(r25,r24), g2526=gr(r26,r25);
+    return `<tr>
+      <td><strong>${p}</strong></td>
+      <td><span class="badge-region badge-${d.region}">${d.region}</span></td>
+      <td class="right">${r24>0?B(r24):'—'}</td>
+      <td class="right">${r25>0?B(r25):'—'}</td>
+      <td class="right"><strong>${r26>0?B(r26):'—'}</strong></td>
+      <td class="right">${g2425!==null?`<span class="${g2425>=0?'pct-up':'pct-down'}">${pf(g2425)}</span>`:'—'}</td>
+      <td class="right">${g2526!==null?`<span class="${g2526>=0?'pct-up':'pct-down'}">${pf(g2526)}</span>`:'—'}</td>
+      <td class="right">${q26>0?K(q26):'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+initPeta();
+
+</script>
+</body>
+</html>
